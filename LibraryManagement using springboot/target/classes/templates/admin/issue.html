@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>LibraryX :: issue_return</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="app-shell">
+
+  <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+  <div class="main-area">
+    <div class="topbar">
+      <div class="topbar-prompt">
+        <span class="p-user" sec:authentication="name">user</span><span class="p-at">@</span><span class="p-host">libraryx</span>:<span class="p-path">~/issue_return</span>&nbsp;$
+      </div>
+      <div class="topbar-sep"></div>
+      <span class="status-dot"></span>
+      <span style="font-size:10px;color:var(--green-dark)" th:text="${issueRecords != null ? issueRecords.size() : 0} + ' records'">records</span>
+    </div>
+
+    <div class="page-content">
+      <div class="alert alert-success fade-up" th:if="${successMsg}" th:text="${successMsg}"></div>
+      <div class="alert alert-error   fade-up" th:if="${errorMsg}"   th:text="${errorMsg}"></div>
+
+      <div class="page-header">
+        <div>
+          <div class="page-heading">ISSUE<span>_RETURN</span></div>
+          <div class="page-sub">// manage book circulation</div>
+        </div>
+        <button class="btn btn-amber" onclick="openDrawer('issue-book')">
+          issue --book
+        </button>
+      </div>
+
+      <!-- Issue records table -->
+      <div class="panel fade-up">
+        <div class="panel-header">
+          <div class="panel-title">issue_records</div>
+          <span class="panel-badge" th:text="${issueRecords != null ? issueRecords.size() : 0} + ' total'">records</span>
+        </div>
+
+        <div th:if="${issueRecords == null or issueRecords.isEmpty()}" class="empty-state">
+          <div class="empty-icon">_</div>
+          <div class="empty-text">// no issue records found</div>
+        </div>
+
+        <table class="data-table" th:unless="${issueRecords == null or issueRecords.isEmpty()}">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>member</th>
+              <th>book</th>
+              <th>issued_date</th>
+              <th>due_date</th>
+              <th>return_date</th>
+              <th>status</th>
+              <th>ops</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="rec, iter : ${issueRecords}">
+              <td class="text-muted" style="font-size:10px" th:text="${iter.index + 1}">1</td>
+              <td>
+                <div class="cell-primary" th:text="${rec.user.name}">Name</div>
+                <div class="cell-secondary" th:text="${rec.user.email}">email</div>
+              </td>
+              <td>
+                <div class="cell-primary" th:text="${rec.book.title}">Title</div>
+                <div class="cell-secondary" th:text="${rec.book.authorName}">author</div>
+              </td>
+              <td style="font-size:11px" th:text="${#temporals.format(rec.issuedDate,'dd-MMM-yy')}">date</td>
+              <td style="font-size:11px"
+                  th:text="${#temporals.format(rec.dueDate,'dd-MMM-yy')}"
+                  th:style="${rec.status.name() == 'OVERDUE'} ? 'color:var(--red)' : ''">date</td>
+              <td style="font-size:11px;color:var(--muted)"
+                  th:text="${rec.returnDate != null ? #temporals.format(rec.returnDate,'dd-MMM-yy') : '—'}">—</td>
+              <td>
+                <span th:switch="${rec.status.name()}">
+                  <span th:case="'ISSUED'"   class="pill pill-issued">issued</span>
+                  <span th:case="'RETURNED'" class="pill pill-returned">returned</span>
+                  <span th:case="'OVERDUE'"  class="pill pill-overdue">overdue</span>
+                </span>
+              </td>
+              <td>
+                <form th:if="${rec.status.name() == 'ISSUED' or rec.status.name() == 'OVERDUE'}"
+                      th:action="@{/issue/return/{id}(id=${rec.id})}" method="post">
+                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                  <button type="submit" class="btn btn-success btn-sm">return</button>
+                </form>
+                <span th:if="${rec.status.name() == 'RETURNED'}" style="font-size:10px;color:var(--muted)">closed</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Issue Book Drawer -->
+<div class="drawer-overlay" id="issue-book-overlay"></div>
+<div class="drawer" id="issue-book">
+  <div class="drawer-header">
+    <span class="drawer-title">issue --book</span>
+    <button class="drawer-close" onclick="closeDrawer('issue-book')">✕</button>
+  </div>
+  <div class="drawer-body">
+    <form th:action="@{/issue/book}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+      <div class="form-group">
+        <label class="form-label">select_member</label>
+        <select name="userId" class="form-select" required>
+          <option value="">-- select member --</option>
+          <option th:each="m : ${members}"
+                  th:value="${m.id}"
+                  th:text="${m.name} + ' (' + ${m.email} + ')'">Member</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">select_book</label>
+        <select name="bookId" class="form-select" required>
+          <option value="">-- select book --</option>
+          <option th:each="b : ${books}"
+                  th:if="${b.availableCopies > 0}"
+                  th:value="${b.id}"
+                  th:text="${b.title} + ' [' + ${b.availableCopies} + ' avail]'">Book</option>
+        </select>
+      </div>
+
+      <div class="panel" style="margin-top:16px;margin-bottom:16px;">
+        <div class="panel-header"><div class="panel-title">auto_config</div></div>
+        <div style="padding:12px 16px;font-size:11px;color:var(--muted);line-height:2">
+          <div><span style="color:var(--green-dark)">issued_date  </span>:: <span style="color:var(--cyan)">NOW()</span></div>
+          <div><span style="color:var(--green-dark)">due_date     </span>:: <span style="color:var(--cyan)">NOW() + 14 days</span></div>
+          <div><span style="color:var(--green-dark)">status       </span>:: <span style="color:var(--amber)">ISSUED</span></div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-amber" style="width:100%;justify-content:center;">
+        EXECUTE issue_book
+      </button>
+    </form>
+  </div>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

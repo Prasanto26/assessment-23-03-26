@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<aside th:fragment="sidebar" class="sidebar">
+
+  <div class="sidebar-logo">
+    <pre class="logo-ascii">
+ _    ___ ___  ___    _____  __
+| |  |_ _| _ )| _ \  |_   _|\ \/ /
+| |__ | || _ \|   /    | |   >  <
+|____|___|___/|_|_\    |_|  /_/\_\</pre>
+    <div class="logo-tagline">Library Management System</div>
+    <div class="logo-version">v2.0 :: Spring Boot + JPA + Lombok</div>
+  </div>
+
+  <nav class="sidebar-nav">
+
+    <div sec:authorize="hasAnyRole('ADMIN','SUPER_ADMIN')">
+      <div class="nav-section-label">// management</div>
+
+      <a th:href="@{/dashboard}"
+         th:classappend="${currentUri == '/dashboard'} ? 'active' : ''"
+         class="nav-item">
+        dashboard
+      </a>
+      <a th:href="@{/books}"
+         th:classappend="${currentUri != null and currentUri.startsWith('/books')} ? 'active' : ''"
+
+         class="nav-item">
+        books
+      </a>
+      <a th:href="@{/issue}"
+         th:classappend="${currentUri != null and currentUri.startsWith('/issue')} ? 'active' : ''"
+
+         class="nav-item">
+        issue_return
+      </a>
+      <a th:href="@{/members}"
+         th:classappend="${currentUri != null and currentUri.startsWith('/members')} ? 'active' : ''"
+
+         class="nav-item">
+        members
+      </a>
+    </div>
+
+    <div sec:authorize="hasRole('USER')">
+      <div class="nav-section-label">// my_library</div>
+      <a th:href="@{/my-books}"
+         th:classappend="${currentUri == '/my-books'} ? 'active' : ''"
+
+         class="nav-item">
+        my_books
+      </a>
+    </div>
+
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="terminal-user">
+      <span class="prompt-host" sec:authentication="name">user</span><span class="prompt-at">@</span><span class="prompt-path">libraryx</span>
+      <br/>
+      <span style="color:var(--muted)">role: </span>
+      <span>ROLE class="prompt-host"
+            th:text="${#strings.replace(#authentication.authorities.iterator().next().authority,'ROLE_','')}" </span>
+      <br/>
+      <span> style="color:var(--muted)">session: </span>
+      <span style="color:var(--green-dark)" id="sidebar-clock">--:--:--</span>
+    </div>
+
+    <form th:action="@{/logout}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <button type="submit" class="logout-btn">logout --force</button>
+    </form>
+  </div>
+
+</aside>
+</body>
+</html>

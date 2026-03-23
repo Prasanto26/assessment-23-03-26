@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>LibraryX :: my_books</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="app-shell">
+
+  <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+  <div class="main-area">
+    <div class="topbar">
+      <div class="topbar-prompt">
+        <span class="p-user" th:text="${currentUser.name}">user</span><span class="p-at">@</span><span class="p-host">libraryx</span>:<span class="p-path">~/my-books</span>&nbsp;$
+      </div>
+      <div class="topbar-sep"></div>
+      <span class="status-dot"></span>
+      <span style="font-size:10px;color:var(--green-dark)" th:text="${issueRecords != null ? issueRecords.size() : 0} + ' records'">records</span>
+    </div>
+
+    <div class="page-content">
+
+      <div class="page-header">
+        <div>
+          <div class="page-heading">MY_<span>BOOKS</span></div>
+          <div class="page-sub">// your borrowing history</div>
+        </div>
+      </div>
+
+      <!-- User info panel -->
+      <div class="panel fade-up" style="margin-bottom:20px;">
+        <div class="panel-header">
+          <div class="panel-title">session_info</div>
+        </div>
+        <div style="padding:14px 16px;font-size:11px;color:var(--muted);line-height:2.2;display:grid;grid-template-columns:1fr 1fr;gap:0 20px;">
+          <div><span style="color:var(--green-dark)">user_id     </span>:: <span style="color:var(--cyan)" th:text="${currentUser.id}">0</span></div>
+          <div><span style="color:var(--green-dark)">name        </span>:: <span style="color:var(--green)" th:text="${currentUser.name}">Name</span></div>
+          <div><span style="color:var(--green-dark)">email       </span>:: <span style="color:var(--cyan)" th:text="${currentUser.email}">email</span></div>
+          <div><span style="color:var(--green-dark)">role        </span>:: <span style="color:var(--amber)">USER</span></div>
+          <div><span style="color:var(--green-dark)">total_issued</span>:: <span style="color:var(--green)" th:text="${issueRecords != null ? issueRecords.size() : 0}">0</span></div>
+        </div>
+      </div>
+
+      <!-- Issue records -->
+      <div class="panel fade-up">
+        <div class="panel-header">
+          <div class="panel-title">borrow_history</div>
+          <span class="panel-badge" th:text="${issueRecords != null ? issueRecords.size() : 0} + ' entries'">0</span>
+        </div>
+
+        <div th:if="${issueRecords == null or issueRecords.isEmpty()}" class="empty-state">
+          <div class="empty-icon">_</div>
+          <div class="empty-text">// no borrow history found</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:8px;letter-spacing:1px">
+            ask a librarian to issue a book to you
+          </div>
+        </div>
+
+        <table class="data-table" th:unless="${issueRecords == null or issueRecords.isEmpty()}">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th></th>
+              <th>book_title</th>
+              <th>author</th>
+              <th>issued_date</th>
+              <th>due_date</th>
+              <th>returned_on</th>
+              <th>status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="rec, iter : ${issueRecords}">
+              <td class="text-muted" style="font-size:10px" th:text="${iter.index + 1}">1</td>
+              <td>
+                <div class="book-spine"
+                     th:text="${#strings.length(rec.book.title) >= 3 ? #strings.substring(rec.book.title,0,3).toUpperCase() : rec.book.title.toUpperCase()}">
+                  BK
+                </div>
+              </td>
+              <td class="cell-primary" th:text="${rec.book.title}">Title</td>
+              <td style="font-size:11px;color:var(--muted)" th:text="${rec.book.authorName}">Author</td>
+              <td style="font-size:11px" th:text="${#temporals.format(rec.issuedDate,'dd-MMM-yy')}">date</td>
+              <td style="font-size:11px"
+                  th:text="${#temporals.format(rec.dueDate,'dd-MMM-yy')}"
+                  th:style="${rec.status.name() == 'OVERDUE'} ? 'color:var(--red)' : 'color:var(--amber)'">date</td>
+              <td style="font-size:11px;color:var(--muted)"
+                  th:text="${rec.returnDate != null ? #temporals.format(rec.returnDate,'dd-MMM-yy') : '—'}">—</td>
+              <td>
+                <span th:switch="${rec.status.name()}">
+                  <span th:case="'ISSUED'"   class="pill pill-issued">active</span>
+                  <span th:case="'RETURNED'" class="pill pill-returned">returned</span>
+                  <span th:case="'OVERDUE'"  class="pill pill-overdue">⚠ overdue</span>
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

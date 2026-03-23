@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>LibraryX :: dashboard</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="app-shell">
+
+  <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+  <div class="main-area">
+    <div class="topbar">
+      <div class="topbar-prompt">
+        <span class="p-user" sec:authentication="name">user</span><span class="p-at">@</span><span class="p-host">libraryx</span>:<span class="p-path">~/dashboard</span>&nbsp;$
+      </div>
+      <div class="topbar-sep"></div>
+      <span class="status-dot"></span>
+      <span style="font-size:10px;color:var(--green-dark)">SYS_ONLINE</span>
+      &nbsp;&nbsp;
+      <span class="topbar-clock" id="live-clock"></span>
+    </div>
+
+    <div class="page-content">
+      <div class="alert alert-success fade-up" th:if="${successMsg}" th:text="${successMsg}"></div>
+      <div class="alert alert-error   fade-up" th:if="${errorMsg}"   th:text="${errorMsg}"></div>
+
+      <div class="page-header">
+        <div>
+          <div class="page-heading">DASH<span>BOARD</span></div>
+          <div class="page-sub">// system overview &amp; live stats</div>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="stats-grid">
+        <div class="stat-card amber fade-up">
+          <div class="stat-label">total_books</div>
+          <div class="stat-value" th:attr="data-count=${totalBooks}">0</div>
+          <div class="stat-trend">in catalogue</div>
+        </div>
+        <div class="stat-card green fade-up">
+          <div class="stat-label">available</div>
+          <div class="stat-value" th:attr="data-count=${availBooks}">0</div>
+          <div class="stat-trend">ready to issue</div>
+        </div>
+        <div class="stat-card cyan fade-up">
+          <div class="stat-label">issued_out</div>
+          <div class="stat-value" th:attr="data-count=${issuedBooks}">0</div>
+          <div class="stat-trend">currently out</div>
+        </div>
+        <div class="stat-card red fade-up">
+          <div class="stat-label">overdue</div>
+          <div class="stat-value" th:attr="data-count=${overdueBooks}">0</div>
+          <div class="stat-trend">needs attention</div>
+        </div>
+        <div class="stat-card green fade-up">
+          <div class="stat-label">members</div>
+          <div class="stat-value" th:attr="data-count=${totalMembers}">0</div>
+          <div class="stat-trend">registered</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+
+        <!-- Recent Activity -->
+        <div class="panel fade-up">
+          <div class="panel-header">
+            <div class="panel-title">recent_activity</div>
+            <span class="panel-badge">last 10</span>
+          </div>
+          <div>
+            <div th:if="${#lists.isEmpty(recentActivity)}" class="empty-state">
+              <div class="empty-icon">_</div>
+              <div class="empty-text">// no records found</div>
+            </div>
+            <div class="activity-feed" th:unless="${#lists.isEmpty(recentActivity)}">
+              <div class="activity-item" th:each="rec : ${recentActivity}">
+                <div class="act-timeline">
+                  <div class="act-dot"
+                       th:style="${rec.status.name() == 'OVERDUE'}  ? 'background:var(--red);color:var(--red)'
+                                : (${rec.status.name() == 'RETURNED'} ? 'background:var(--muted);color:var(--muted)'
+                                : 'background:var(--green);color:var(--green)')"></div>
+                  <div class="act-line"></div>
+                </div>
+                <div>
+                  <div class="act-text">
+                    <b th:text="${rec.user.name}">User</b>
+                    <span th:text="${rec.status.name() == 'RETURNED'} ? 'returned' : 'issued'"> issued</span>
+                    <b th:text="${rec.book.title}">Book</b>
+                  </div>
+                  <div class="act-meta">
+                    <span th:text="${#temporals.format(rec.issuedDate,'dd-MMM-yyyy')}">date</span>
+                    &nbsp;|&nbsp;
+                    <span th:text="${rec.status.name()}"
+                          th:style="${rec.status.name() == 'OVERDUE'}  ? 'color:var(--red)'
+                                   :(${rec.status.name() == 'RETURNED'} ? 'color:var(--muted)'
+                                   : 'color:var(--green)')">STATUS</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="panel fade-up">
+          <div class="panel-header">
+            <div class="panel-title">quick_actions</div>
+          </div>
+          <div>
+            <div class="action-grid">
+              <a th:href="@{/books}" class="action-card">
+                <div class="action-card-left">
+                  <div class="action-card-icon">&gt;_</div>
+                  <div>
+                    <div class="action-card-label">books --list-all</div>
+                    <div class="action-card-sub" th:text="${totalBooks} + ' entries indexed'">books</div>
+                  </div>
+                </div>
+                <span class="action-card-arrow">→</span>
+              </a>
+              <a th:href="@{/issue}" class="action-card">
+                <div class="action-card-left">
+                  <div class="action-card-icon">&gt;_</div>
+                  <div>
+                    <div class="action-card-label">issue --book</div>
+                    <div class="action-card-sub" th:text="${issuedBooks} + ' currently out'">issued</div>
+                  </div>
+                </div>
+                <span class="action-card-arrow">→</span>
+              </a>
+              <a th:href="@{/members}" class="action-card">
+                <div class="action-card-left">
+                  <div class="action-card-icon">&gt;_</div>
+                  <div>
+                    <div class="action-card-label">members --manage</div>
+                    <div class="action-card-sub" th:text="${totalMembers} + ' registered'">members</div>
+                  </div>
+                </div>
+                <span class="action-card-arrow">→</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+<script>
+  function updateClock() {
+    const n = new Date();
+    document.getElementById('live-clock').textContent =
+      n.toISOString().replace('T',' ').substring(0,19) + ' UTC';
+  }
+  updateClock(); setInterval(updateClock, 1000);
+</script>
+</body>
+</html>
